@@ -1,0 +1,62 @@
+name: Build Android APK
+"on":
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install project packages
+        run: npm install
+      - name: Approve the esbuild install script when npm 12 is used
+        run: |
+          if npm --version | grep -q "^12\." && grep -q "esbuild" package.json; then
+            npm install-scripts approve esbuild
+            npm rebuild esbuild
+          fi
+      - name: Build native JavaScript bridge (when enabled)
+        run: npm run build:native --if-present
+      - name: Create Android project
+        run: npx cap add android
+      - name: Sync Android project
+        run: npx cap sync android
+      - name: Apply app settings and icons
+        run: python3 scripts/configure_android.py
+      - name: Restore the same debug signing key for app updates
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-key-v1-${{ github.repository }}
+      - name: Build installable debug APK
+        run: cd android && chmod +x gradlew && ./gradlew --no-daemon assembleDebug
+      - name: Prepare APK file
+        run: |
+          mkdir -p output
+          cp android/app/build/outputs/apk/debug/app-debug.apk output/wmuslim-v1.0.0.apk
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: output/wmuslim-v1.0.0.apk
+          if-no-files-found: error
+      - name: Publish APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Android APK build ${{ github.run_number }}
+          files: output/wmuslim-v1.0.0.apk
+          fail_on_unmatched_files: true
