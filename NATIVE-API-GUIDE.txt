@@ -1,0 +1,53 @@
+NATIVE API TOOLKIT
+==================
+
+When the project is built with the native API toolkit enabled, the app exposes a browser-safe helper object named window.AppNative. It is bundled locally into the APK; the HTML does not need to import npm modules itself.
+
+Examples (call these from a user action, such as a button click):
+
+// Check whether this page is running inside the native Capacitor app
+const isNative = window.AppNative && AppNative.isNative();
+
+// Open Android's photo/camera chooser
+const photo = await AppNative.choosePhoto();
+// photo.dataUrl contains the selected image as a data URL
+
+// Ask for current location (Android may show its permission prompt)
+const position = await AppNative.getCurrentPosition();
+console.log(position.coords.latitude, position.coords.longitude);
+
+// Share text or a link using the Android share sheet
+await AppNative.share({ title: 'Share', text: 'Hello', url: 'https://example.com' });
+
+// Haptic feedback, clipboard, network and device information
+await AppNative.vibrate(250);
+await AppNative.copyText('Copied text');
+const network = await AppNative.getNetworkStatus();
+const device = await AppNative.getDeviceInfo();
+
+// Save small settings locally on the device
+await AppNative.saveSetting('last-read-page', '12');
+const saved = await AppNative.readSetting('last-read-page');
+
+// Save a text file in the app's Documents area
+await AppNative.writeTextFile('notes.txt', 'My notes');
+const note = await AppNative.readTextFile('notes.txt');
+
+// Notifications: the helper requests permission before scheduling
+await AppNative.scheduleNotification({ id: 1, title: 'Reminder', body: 'Open the app', at: new Date(Date.now()+60000) });
+
+// Open a web page outside the app
+await AppNative.openBrowser('https://example.com');
+
+// Smart Android back button (when enabled)
+AppNative.addBackButtonListener(({ canGoBack }) => {
+  if (canGoBack) history.back();
+  else AppNative.exitApp();
+});
+
+IMPORTANT NOTES
+- This bridge is included only when “Include the native API toolkit” is selected (the smart back option also includes the small App bridge).
+- Camera/photo picker, GPS, notifications and microphone access are not silently granted. Android displays permission prompts when required; the person using the phone can deny them.
+- The microphone checkbox declares the Android permission. Your HTML still needs to call the browser recording API, such as navigator.mediaDevices.getUserMedia({ audio: true }), from a user action. Test this feature on the actual Android device.
+- For photo selection, Capacitor uses Android's system photo picker where supported, so broad storage access is not requested.
+- Keep user data private. Do not upload a person's location, recordings or files without their clear knowledge and consent.

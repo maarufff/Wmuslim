@@ -1,0 +1,23 @@
+{
+  "appName": "Wmuslim",
+  "packageId": "com.we.muslim.by",
+  "theme": "#ffffff",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "orientation": "unspecified",
+  "displayMode": "normal",
+  "keepAwake": true,
+  "secureScreen": true,
+  "smartBack": true,
+  "offlineNotice": true,
+  "safeArea": true,
+  "disableZoom": false,
+  "permissions": {
+    "camera": true,
+    "microphone": true,
+    "location": true,
+    "notifications": true,
+    "vibration": true
+  },
+  "nativeApis": true
+}

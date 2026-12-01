@@ -1,0 +1,8 @@
+{
+  "appId": "com.we.muslim.by",
+  "appName": "Wmuslim",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
