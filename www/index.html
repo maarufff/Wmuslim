@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head><style id="apk-maker-native-style">html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;}body{padding-top:env(safe-area-inset-top);padding-right:env(safe-area-inset-right);padding-bottom:env(safe-area-inset-bottom);padding-left:env(safe-area-inset-left);}</style><meta name="theme-color" content="#ffffff">
-<meta name="noor-audio-patch" content="2026-11-30-r1">
+<meta name="noor-audio-patch" content="2026-12-01-r2">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f6f1e4" media="(prefers-color-scheme: light)">
@@ -743,7 +743,7 @@ button,.btn,.st,summary{-webkit-tap-highlight-color:transparent}
   <div class="row" style="margin-top:12px"><label class="mute">Translation <input type="checkbox" id="qtr" checked></label><label class="mute"><input type="checkbox" id="qrev"> Hifz order (Nās → Baqarah)</label><label class="mute">Size <input type="range" id="qfs" min="22" max="46" value="30"></label><select id="qf"><option value="all">All āyāt</option><option value="0">Not started</option><option value="1">In progress</option><option value="2">Memorised</option></select></div></div>
  <div class="card" id="rg">
    <div class="row"><b>🎧 Listen by sūrah range</b><span class="mute" id="rgst">Ready</span></div>
-   <div class="rgsel"><label>From<select id="rgf" aria-label="From sūrah"></select></label><label>To<select id="rgt" aria-label="To sūrah"></select></label></div>
+   <div class="rgsel"><label>From<select id="rgf" aria-label="From sūrah"></select></label><label>To<select id="rgt" aria-label="To sūrah"></select></label></div><label class="mute" style="display:flex;flex-direction:column;gap:5px;margin:8px 0">Choose reciter<select id="rgreciter" aria-label="Qur’an reciter"></select></label>
    <div class="rgchips" id="rgq"></div>
    <div class="mute" id="rgsum"></div>
    <div class="rgnow"><b id="rgnow">Not playing</b><span class="mute" id="rgtm">0:00 / 0:00</span></div>
@@ -868,7 +868,7 @@ button,.btn,.st,summary{-webkit-tap-highlight-color:transparent}
   <div id="auq"></div><div class="kctl"><button class="btn big" id="augo" style="display:none">Add &amp; sync</button></div>
   <details class="aud"><summary>How it works</summary><ol class="steps"><li>Choose your audio files. Each file should contain <b>one complete sūrah</b>.</li><li>Nūr identifies the sūrah from names such as <b>001.mp3</b>, <b>018.mp3</b> or <b>Al-Mulk.mp3</b>. Confirm it, then tap <b>Add &amp; sync</b>.</li><li>The recording is sent over HTTPS to the Qur’an-specific QUD aligner, which recognises the recited Qur’an and returns verse timestamps.</li><li>Nūr saves the audio and accepted timestamps on this device, so playback and verse highlighting can work offline afterward.</li></ol><div class="mute">A single all-in-one Qur’an recording must be split into separate sūrah files before upload. Low-confidence or unmatched portions will not be falsely highlighted.</div></details>
   <details class="aud"><summary>Privacy &amp; credit</summary><div class="mute" style="line-height:1.6">Your recitation is uploaded to QUD Technologies – Quranic Universal Audio for alignment. QUD states that uploads and alignment results are logged and may be used for automated, machine-only system improvement; they are not listened to by people and are not published or shared. You may contact QUD to request deletion. Review the <a href="https://huggingface.co/spaces/QUD-Technologies/quranic-universal-aligner" target="_blank" rel="noopener">service and its privacy information</a> before uploading. Alignment outputs use the QUA Dataset License and require credit to QUD Technologies – Quranic Universal Audio.</div></details></div>
- <div class="card"><b>⬇ Download recitation</b><div class="mute">Mishary Alafasy · download once to keep each sūrah on this device for offline listening</div>
+ <div class="card"><b>⬇ Download recitation</b><div class="mute">Choose a reciter, then download each sūrah once to keep it on this device for offline listening.</div><label class="mute" style="display:flex;flex-direction:column;gap:5px;margin:8px 0">Choose reciter<select id="adreciter" aria-label="Reciter for offline downloads"></select></label>
   <div class="rgsel"><label>From<select id="adf" aria-label="From sūrah"></select></label><label>To<select id="adt" aria-label="To sūrah"></select></label></div>
   <div class="rgchips" id="adq"></div>
   <div class="kctl"><button class="btn big" id="adgo">⬇ Download range</button><button class="btn" id="adx" style="display:none">Cancel</button></div>
@@ -1647,7 +1647,7 @@ function kAlignDP(gaps,T,L,P){P=P||{};const N=L.length,M=gaps.length,INF=1e18,gl
 function kN(){return SN[kS-1][1]}
 function KORIG(){const r=AUREC[18];return !!(r&&r.orig)}
 function noAud(s){s=s||kS;auSel=s;toast('No audio for Sūrat '+SN[s-1][0]+' yet — download or upload it first');go('audio')}
-function hasAudio(s){return !!AURL[s]}
+function hasAudio(s){return !!AURL[s]&&(!window.NoorAudio||window.NoorAudio.has(s))}
 function kAlignFor(s){if(ALG[s]||(s===18&&KORIG()))return true;const n=SN[s-1][1];if(!AUDT[s])return false;const L=[];
  for(let a=1;a<=n;a++){const x=mT(s,a);if(!x)return false;L.push(Math.max(1,(x.match(/\p{L}/gu)||[]).length))}
  const rc=AUREC[s],anch=rc&&rc.anch&&Object.keys(rc.anch).length?rc.anch:null;
@@ -1655,7 +1655,7 @@ function kAlignFor(s){if(ALG[s]||(s===18&&KORIG()))return true;const n=SN[s-1][1
  const P0=Object.assign({lead:8,maxStart:9,F:AUDT[s].F,lam:.4},AUDT[s].F?{}:{A:6,B:2,cap:1,X:.8,passes:3});
  let st=null;try{st=kAlignDP(AUDT[s].g,AUDT[s].T,L,Object.assign({anch},P0))}catch(e){}if(!st&&anch){try{st=kAlignDP(AUDT[s].g,AUDT[s].T,L,P0)}catch(e){}}if(!st)return false;ALG[s]=st;algc[s]={sig,st,v:2};store.set('algc',algc);if(typeof auSaveSt==='function')auSaveSt(s,st);return true}
 function kHasCal(s){const n=SN[s-1][1];for(let a=1;a<=n;a++)if(ksy2[s+':'+a]==null)return false;return true}
-function kReady(s){return (s===18&&KORIG())||!!ALG[s]||kHasCal(s)||kAlignFor(s)}
+function kReady(s){const r=AUREC[s];if(r&&r.src==='download'&&(r.reciterId||'ar.alafasy')!=='ar.alafasy')return false;return (s===18&&KORIG())||!!ALG[s]||kHasCal(s)||kAlignFor(s)}
 function kStart(n){if(kS===18&&KORIG())return ksy[n]!=null?ksy[n]:KT[n-1];const k=kS+':'+n;return ksy2[k]!=null?ksy2[k]:(ALG[kS]?ALG[kS][n-1]:0)}
 function kEnd(n){return n<kN()?kStart(n+1):(kaud&&kaud.duration?kaud.duration:1e9)}
 function kSyncSet(n,t){if(kS===18&&KORIG()){ksy[n]=t;store.set('kahfsync',ksy)}else{ksy2[kS+':'+n]=t;store.set('kahfsync2',ksy2)}}
@@ -1964,7 +1964,43 @@ const AUDT0={};Object.keys(AUDT).forEach(k=>AUDT0[k]=AUDT[k]);
 // Official AlQuran Cloud surah-audio endpoint. The old second URL was not
 // part of the provider's documented CDN pattern and could turn a real failure
 // into a confusing fallback failure.
-const CDN=n=>['https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/'+n+'.mp3'];
+const RECITERS=[
+ {id:'ar.alafasy',name:'Mishary Rashid Alafasy',bitrate:128},
+ {id:'ar.husary',name:'Mahmoud Khalil Al-Husary',bitrate:128},
+ {id:'ar.minshawi',name:'Mohamed Siddiq Al-Minshawi',bitrate:128},
+ {id:'ar.minshawimujawwad',name:'Mohamed Siddiq Al-Minshawi (Mujawwad)',bitrate:64},
+ {id:'ar.sudais',name:'Abdul Rahman Al-Sudais',bitrate:192},
+ {id:'ar.shuraim',name:'Saud Al-Shuraim',bitrate:128},
+ {id:'ar.abdulbasit',name:'Abdul Basit Abdul Samad',bitrate:192},
+ {id:'ar.abdulbasitmujawwad',name:'Abdul Basit Abdul Samad (Mujawwad)',bitrate:192},
+ {id:'ar.ajamy',name:'Ahmed ibn Ali Al-Ajamy',bitrate:128},
+ {id:'ar.muhammadayoub',name:'Muhammad Ayyoub',bitrate:128},
+ {id:'ar.hudhaify',name:'Ali Al-Hudhaify',bitrate:128},
+ {id:'ar.muhammadjibreel',name:'Muhammad Jibreel',bitrate:128}
+];
+let activeReciter=store.get('quranReciter','ar.alafasy');
+if(!RECITERS.some(r=>r.id===activeReciter))activeReciter='ar.alafasy';
+const reciterById=id=>RECITERS.find(r=>r.id===id)||RECITERS[0];
+const reciterName=id=>reciterById(id).name;
+const reciterForFile=r=>r&&r.src==='upload'?'Uploaded file':reciterName((r&&r.reciterId)||'ar.alafasy');
+const hasSavedAudio=(s,id=activeReciter)=>{const r=AUREC[s];return !!AURL[s]&&!!r&&(r.src==='upload'||(r.reciterId||'ar.alafasy')===id)};
+const getSurahUrls=(n,id=activeReciter)=>{const r=reciterById(id);return[
+ 'https://cdn.islamic.network/quran/audio-surah/'+r.bitrate+'/'+r.id+'/'+n+'.mp3',
+ 'https://cdn.islamic.app/quran/audio-surah/'+r.id+'/'+n+'.mp3'
+]};
+const CDN=(n,id=activeReciter)=>getSurahUrls(n,id);
+function fillReciterSelect(el){if(!el)return;el.innerHTML=RECITERS.map(r=>'<option value="'+r.id+'">'+r.name+'</option>').join('');el.value=activeReciter}
+function fillReciterSelects(){fillReciterSelect($('#adreciter'));fillReciterSelect($('#rgreciter'))}
+function setReciter(id){
+ if(!RECITERS.some(r=>r.id===id))return activeReciter;
+ if(id===activeReciter){fillReciterSelects();return activeReciter}
+ activeReciter=id;store.set('quranReciter',id);fillReciterSelects();
+ try{if(typeof kaud!=='undefined'&&kaud)kaud.pause()}catch(e){}
+ try{if(typeof window.rgReciterChanged==='function')window.rgReciterChanged()}catch(e){}
+ try{changed()}catch(e){}
+ toast('Reciter changed to '+reciterName(id)+'. Downloaded audio for this reciter is saved separately per sūrah.');
+ return activeReciter;
+}
 const fmt=t=>{if(!isFinite(t))return'0:00';t=Math.max(0,t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=Math.floor(t%60);return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
 const fmt1=t=>{t=Math.max(0,t);const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1)};
 const mb=b=>b>=1048576?(b/1048576).toFixed(b>=10485760?0:1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
@@ -2080,29 +2116,32 @@ async function remove(s){if(!AUREC[s])return;if(!confirm('Delete the saved audio
 
 /* ---- download ---- */
 async function fetchAudio(s,prog,sig){
- let last=null;const url=CDN(s)[0];
- for(let attempt=1;attempt<=2;attempt++){
-  if(sig&&sig.aborted)throw new DOMException('Download cancelled','AbortError');
-  const ctl=new AbortController(),relay=()=>ctl.abort();let timer=null;
-  if(sig)sig.addEventListener('abort',relay,{once:true});
-  timer=setTimeout(()=>ctl.abort(),60000);
-  try{
-   const r=await fetch(url,{signal:ctl.signal,mode:'cors',cache:'no-store'});
-   if(!r.ok)throw new Error('Audio server returned HTTP '+r.status+'.');
-   const type=(r.headers.get('content-type')||'').toLowerCase();
-   if(type.includes('text/html')||type.includes('application/json'))throw new Error('The audio address returned a web page or JSON instead of an MP3.');
-   const len=+r.headers.get('content-length')||0,rd=r.body&&r.body.getReader?r.body.getReader():null;let blob;
-   if(!rd){blob=await r.blob();prog(1,blob.size)}
-   else{const parts=[];let got=0;for(;;){const x=await rd.read();if(x.done)break;if(x.value){parts.push(x.value);got+=x.value.length;prog(len?Math.min(1,got/len):0,got)}}blob=new Blob(parts,{type:'audio/mpeg'})}
-   if(!blob||blob.size<4096)throw new Error('The audio server returned an empty or incomplete file ('+(blob?blob.size:0)+' bytes).');
-   return blob;
-  }catch(e){
+ let last=null;const urls=CDN(s,activeReciter);
+ for(const url of urls){
+  for(let attempt=1;attempt<=2;attempt++){
    if(sig&&sig.aborted)throw new DOMException('Download cancelled','AbortError');
-   if(e&&e.name==='AbortError')last=new Error('The audio request timed out after 60 seconds.');
-   else if(e instanceof TypeError)last=new Error('The APK could not read the audio server response. This can be caused by a WebView cross-origin/CORS restriction, a network/TLS problem, or a blocked connection.');
-   else last=e;
-   if(attempt<2)await wait(900*attempt);
-  }finally{clearTimeout(timer);if(sig)sig.removeEventListener('abort',relay)}
+   const ctl=new AbortController(),relay=()=>ctl.abort();let timer=null;
+   const resetIdle=()=>{clearTimeout(timer);timer=setTimeout(()=>ctl.abort(),120000)};
+   if(sig)sig.addEventListener('abort',relay,{once:true});
+   resetIdle();
+   try{
+    const r=await fetch(url,{signal:ctl.signal,mode:'cors',cache:'no-store'});
+    if(!r.ok)throw new Error('Audio server returned HTTP '+r.status+'.');
+    const type=(r.headers.get('content-type')||'').toLowerCase();
+    if(type.includes('text/html')||type.includes('application/json'))throw new Error('The audio address returned a web page or JSON instead of an MP3.');
+    const len=+r.headers.get('content-length')||0,rd=r.body&&r.body.getReader?r.body.getReader():null;let blob;
+    if(!rd){clearTimeout(timer);timer=setTimeout(()=>ctl.abort(),300000);blob=await r.blob();prog(1,blob.size)}
+    else{const parts=[];let got=0;for(;;){const x=await rd.read();if(x.done)break;if(x.value){resetIdle();parts.push(x.value);got+=x.value.length;prog(len?Math.min(1,got/len):0,got)}}blob=new Blob(parts,{type:'audio/mpeg'})}
+    if(!blob||blob.size<4096)throw new Error('The audio server returned an empty or incomplete file ('+(blob?blob.size:0)+' bytes).');
+    return blob;
+   }catch(e){
+    if(sig&&sig.aborted)throw new DOMException('Download cancelled','AbortError');
+    if(e&&e.name==='AbortError')last=new Error('The audio request made no progress for 120 seconds. Check your connection and retry.');
+    else if(e instanceof TypeError)last=new Error('The APK could not read the audio server response. This can be caused by a WebView cross-origin/CORS restriction, a network/TLS problem, or a blocked connection.');
+    else last=e;
+    if(attempt<2)await wait(900*attempt);
+   }finally{clearTimeout(timer);if(sig)sig.removeEventListener('abort',relay)}
+  }
  }
  throw last||new Error('Audio download failed.');
 }
@@ -2113,15 +2152,15 @@ async function requestPersistentAudioStorage(){try{if(navigator.storage&&navigat
 async function checkAudioSpace(bytes){try{if(navigator.storage&&navigator.storage.estimate){const q=await navigator.storage.estimate();const free=Math.max(0,(q.quota||0)-(q.usage||0));if(q.quota&&bytes>free)throw new Error('Not enough WebView storage. About '+mb(free)+' is free, but this audio needs '+mb(bytes)+'. Free phone storage and retry.')}}catch(e){if(e&&e.message&&e.message.startsWith('Not enough WebView storage'))throw e}}
 function downloadErrorText(e){return String(e&&e.message||e||'Unknown error').replace(/\s+/g,' ').slice(0,220)}
 async function download(list,force){if(Q.run){toast('A download is already running');return}
- list=list.filter(s=>force||!AURL[s]);if(!list.length){toast('Already saved offline ✓');return}
+ list=list.filter(s=>force||!hasSavedAudio(s));if(!list.length){toast('Already saved offline ✓');return}
  Q.run=1;Q.stop=0;setRun(true);ov(0);await requestPersistentAudioStorage();
  let ok=0,syncd=0;const bad=[];
  for(let k=0;k<list.length;k++){const s=list[k];if(Q.stop)break;BUSY[s]={txt:'Starting…',pct:0};rr(s);
-  $('#adst').textContent='Sūrah '+s+' · '+NAME(s)+'  ('+(k+1)+' of '+list.length+')';
+  $('#adst').textContent='Sūrah '+s+' · '+NAME(s)+' · '+reciterName(activeReciter)+'  ('+(k+1)+' of '+list.length+')';
   try{Q.ctl=new AbortController();
    const blob=await fetchAudio(s,(p,got)=>{BUSY[s]={txt:'Downloading '+(p?Math.round(p*100)+'%':mb(got)),pct:p*.6};rr(s);ov((k+p*.6)/list.length)},Q.ctl.signal);
    await checkAudioSpace(blob.size);
-   const res=await ingest(s,blob,'Alafasy · '+NAME(s),'download',(t,p)=>{BUSY[s]={txt:t,pct:.6+.4*(p||0)};rr(s);ov((k+.6+.4*(p||0))/list.length)});
+   const res=await ingest(s,blob,reciterName(activeReciter)+' · '+NAME(s),'download',(t,p)=>{BUSY[s]={txt:t,pct:.6+.4*(p||0)};rr(s);ov((k+.6+.4*(p||0))/list.length)},activeReciter);
    ok++;if(res.sync==='ok')syncd++}
   catch(e){if(!(Q.stop||(e&&e.name==='AbortError'))){const reason=downloadErrorText(e);bad.push({s,reason});BUSY[s]={txt:'Failed · '+reason,pct:0};$('#adst').textContent='Sūrah '+s+' failed: '+reason}}
   delete BUSY[s];rr(s);ov((k+1)/list.length)}
@@ -2133,8 +2172,13 @@ async function download(list,force){if(Q.run){toast('A download is already runni
 /* ---- library list ---- */
 let FILT='all';
 function row(s){const r=AUREC[s],b=BUSY[s];let sub='Not saved yet',act='<button class="btn sm" data-act="dl" data-s="'+s+'" aria-label="Download">⬇</button>',cls='';
- if(r){const syn=(s===18&&r.orig)||ALG[s]||(QAS[s]&&QAS[s].length);sub=(r.src==='upload'?'Uploaded':'Downloaded')+' · '+fmt(r.T)+' · '+mb(r.size)+' · '+(QAS[s]&&QAS[s].length?'✓ AI '+(r.qCoverage?r.qCoverage.matched+'/'+r.qCoverage.expected+' āyāt':'verse recognition'):(syn?(r.estimated?'✓ āyah sync · approximate':'✓ verses synced'):(r.qError?'alignment needs retry':(r.g||r.orig?'sync needs checking':'no verse sync'))));
-  act='<button class="btn sm" data-act="chk" data-s="'+s+'" aria-label="Check sync">🎯</button><button class="btn sm" data-act="del" data-s="'+s+'" aria-label="Delete">🗑</button>';cls=' sv'}
+ if(r){
+  const syn=(s===18&&r.orig)||ALG[s]||(QAS[s]&&QAS[s].length),current=hasSavedAudio(s);
+  const voice=r.src==='upload'?'Uploaded file':reciterForFile(r);
+  const syncText=QAS[s]&&QAS[s].length?'✓ AI '+(r.qCoverage?r.qCoverage.matched+'/'+r.qCoverage.expected+' āyāt':'verse recognition'):(syn?(r.estimated?'✓ āyah sync · approximate':'✓ verses synced'):(r.qError?'full-sūrah audio ready · verse timing unavailable':(r.g||r.orig?'sync needs checking':'no verse sync')));
+  sub=(r.src==='upload'?'Uploaded':'Downloaded')+' · '+voice+' · '+(r.T?fmt(r.T):'duration unknown')+' · '+mb(r.size)+' · '+syncText;
+  act=(current?'':'<button class="btn sm" data-act="dl" data-s="'+s+'" aria-label="Download selected reciter">⬇ Voice</button>')+'<button class="btn sm" data-act="chk" data-s="'+s+'" aria-label="Check sync">🎯</button><button class="btn sm" data-act="del" data-s="'+s+'" aria-label="Delete">🗑</button>';cls=' sv'
+ }
  if(b){sub=b.txt;act='<button class="btn sm" disabled>…</button>';cls+=' bz'}
  return'<div class="aurow'+cls+(auSel===s?' sel':'')+'" id="aur'+s+'"><div class="aut"><b>'+s+'. '+NAME(s)+'</b><small>'+esc(sub)+'</small>'+(b&&b.pct!=null?'<i class="aupb"><u style="width:'+Math.round(b.pct*100)+'%"></u></i>':'')+'</div><div class="auact">'+act+'</div></div>'}
 function rr(s){const e=$('#aur'+s);if(e)e.outerHTML=row(s)}
@@ -2174,7 +2218,7 @@ $('#ackp').onclick=()=>{CK.n--;ckRender()};$('#ackn').onclick=()=>{CK.n++;ckRend
 $$('#ackc [data-d]').forEach(b=>b.onclick=()=>{const s=CK.s;if(!s||!kReady(s))return;if(kS!==s)kUse(s);const t=Math.max(0,+((stOf(s,CK.n)||0)+(+b.dataset.d)).toFixed(2));kSyncSet(CK.n,t);ckRender();kLast=0;ckPlay()});
 
 /* ---- page wiring ---- */
-$('#adf').innerHTML=$('#adt').innerHTML=OPT;$('#adf').value=78;$('#adt').value=114;
+$('#adf').innerHTML=$('#adt').innerHTML=OPT;$('#adf').value=78;$('#adt').value=114;if(window.NoorAudio){window.NoorAudio.fillReciterSelect($('#adreciter'));$('#adreciter').onchange=e=>window.NoorAudio.setReciter(e.target.value)}
 $('#adq').innerHTML=[['Al-Kahf',18,18],['Juz Tabārak',67,77],['Juz ʿAmma',78,114],['Whole Qur’an',1,114]].map(c=>'<button class="st" data-a="'+c[1]+'" data-b="'+c[2]+'">'+c[0]+'</button>').join('');
 $('#adq').addEventListener('click',e=>{const b=e.target.closest('.st');if(!b)return;$('#adf').value=b.dataset.a;$('#adt').value=b.dataset.b});
 $('#adgo').onclick=()=>{const f=+$('#adf').value,t=+$('#adt').value,l=[];if(f<=t)for(let s=f;s<=t;s++)l.push(s);else for(let s=f;s>=t;s--)l.push(s);download(l)};
@@ -2384,18 +2428,29 @@ function kPlay(n,s){s=s||kS;if(!hasAudio(s)){noAud(s);return}if(s!==kS)kUse(s);n
  if(!kReady(s)){kWhole(s);return}if(n===kcur&&Date.now()-kLast<450)return;kLast=Date.now();kcur=n;krep=0;kSeekPlay(kStart(n));markPlaying(true);kLoop()}
 function kLoop(){cancelAnimationFrame(kraf);(function f(){if(kaud&&!kaud.paused&&!kSeek){if(QAS[kS])qUpdateActive();else if(kcur&&kaud.currentTime>=kEnd(kcur)-.03&&kEnd(kcur)>kStart(kcur))kFinish();kTime()}kraf=requestAnimationFrame(f)})()}
 async function sync(s){const r=AUREC[s];if(!r)return'none';if(r.orig&&s===18)return'ok';if(QAS[s]&&QAS[s].length)return'ok';if(r.src==='upload')return'fail';if(!r.g&&!r.orig)return'noanalysis';if(!(await text(s)))return'notext';await wait(40);return kAlignFor(s)?'ok':'fail'}
-async function ingest(s,blob,name,src,prog){
+async function ingest(s,blob,name,src,prog,reciterId){
  prog=prog||(()=>{});
  if(!(blob instanceof Blob)||!blob.size)throw new Error('The selected audio file is empty or could not be read. Choose the file again.');
  await requestPersistentAudioStorage();await checkAudioSpace(blob.size);
- const T=await dur(blob);if(!T)throw new Error('The audio duration could not be read. Try an MP3 or M4A file.');
- const o=AUDT0[s]?AUDT0[s].T:(s===18?2487.4:0);const orig=!!(src==='download'&&o&&Math.abs(T-o)<1.2);
- const rec={s,id:Date.now(),name:name||('Sūrah '+s),size:blob.size,T:+T.toFixed(2),orig,g:null,estimated:false,src,at:Date.now(),st:null,qSegments:null,qCoverage:null,qError:null,qService:'QUD Technologies – Quranic Universal Audio'};
- // Preserve the uploaded file first. A failed network request must not destroy the user's audio.
+ const detectedT=await dur(blob),T=detectedT||0;
+ const savedReciter=reciterId||((src==='download')?activeReciter:null);
+ const o=AUDT0[s]?AUDT0[s].T:(s===18?2487.4:0);
+ const orig=!!(src==='download'&&savedReciter==='ar.alafasy'&&o&&T&&Math.abs(T-o)<1.2);
+ const rec={s,id:Date.now(),name:name||('Sūrah '+s),size:blob.size,T:+T.toFixed(2),orig,reciterId:savedReciter,g:null,estimated:false,src,at:Date.now(),st:null,qSegments:null,qCoverage:null,qError:null,qService:'QUD Technologies – Quranic Universal Audio'};
+ // Persist the actual audio first. Missing duration metadata must not block offline playback.
  prog('Saving recitation on this device…',.05);await dbPut(s,blob,rec);
  const old=AURL[s];dropPlayer(s);AUREC[s]=rec;AURL[s]=URL.createObjectURL(blob);if(old)URL.revokeObjectURL(old);
- delete algc[s];store.set('algc',algc);clearCal(s);QAS[s]=null;auApply(s);
+ delete algc[s];store.set('algc',algc);clearCal(s);QAS[s]=null;if(savedReciter&&savedReciter!=='ar.alafasy')ALG[s]=null;auApply(s);
+ if(!T){
+  rec.qError='Audio saved for full-sūrah offline playback. This file did not expose readable duration metadata, so verse timing is unavailable.';
+  await dbPut(s,null,rec);changed();toast('Audio saved offline. Full-sūrah playback is available; verse timing could not be read.');
+  return{rec,sync:'fail',estimated:false,error:rec.qError};
+ }
  if(orig){rec.qError=null;await dbPut(s,null,rec);changed();return{rec,sync:'ok',estimated:false}}
+ if(src==='download'){
+  rec.qError='Saved for full-sūrah playback. Verse-by-verse timing is not generated automatically for alternate reciters.';
+  await dbPut(s,null,rec);changed();return{rec,sync:'fail',estimated:false,error:rec.qError};
+ }
  if(src==='upload'&&!store.get('qudUploadConsent',false)){
   const ok=confirm('QUR’AN AUDIO ALIGNMENT — PRIVACY NOTICE\n\nThis recitation will be uploaded over HTTPS to QUD Technologies – Quranic Universal Audio for Qur’an-specific recognition and verse timing. QUD states that uploads and results are logged and may be used for automated, machine-only model improvement; they are not listened to by people and are not published or shared. You can contact QUD to request deletion.\n\nContinue and send this audio for alignment?');
   if(!ok){rec.qError='Online alignment was not authorised. The audio is saved, but verse highlighting is not yet available.';await dbPut(s,null,rec);changed();return{rec,sync:'fail',estimated:false}}
@@ -2416,34 +2471,34 @@ async function ingest(s,blob,name,src,prog){
 async function reAlignSaved(s){
  const r=AUREC[s];if(!r)return;const d=await dbOpen();const blob=await new Promise((resolve,reject)=>{const t=d.transaction(['blobs'],'readonly'),q=t.objectStore('blobs').get(s);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
  if(!blob){toast('The saved audio file could not be found.');return}
- const res=await ingest(s,blob,r.name||('Sūrah '+s),'upload',(msg)=>{if($('#ackrs'))$('#ackrs').textContent=msg});
+ const res=await ingest(s,blob,r.name||('Sūrah '+s),'upload',(msg)=>{if($('#ackrs'))$('#ackrs').textContent=msg},r.reciterId||null);
  if(res.sync==='ok')toast('AI alignment saved · '+res.matched+'/'+res.expected+' verses recognised');else toast('Audio remains saved; alignment needs another attempt.');
  $('#ackrs').textContent='↺ Re-align with QUD';
 }
 $('#ackrs').onclick=()=>{if(CK.s&&AUREC[CK.s]&&AUREC[CK.s].src==='upload'){reAlignSaved(CK.s).catch(e=>toast('Could not re-align: '+e.message));return}const s=CK.s;if(!s||!AUREC[s])return;delete AUREC[s].anch;clearCal(s);delete algc[s];ALG[s]=null;kAlignFor(s);window.auSaveSt(s,ALG[s]||null);ckRender();toast('Re-synced')};
-window.NoorAudio={ingest,gaps,download,remove,sync,text,dur,setAnchor,reAlignSaved,aligner:'QUD Quranic Universal Audio'};
+window.NoorAudio={ingest,gaps,download,remove,sync,text,dur,setAnchor,reAlignSaved,aligner:'QUD Quranic Universal Audio',reciters:RECITERS,getReciter:()=>activeReciter,getReciterName:reciterName,getSurahUrls,has:hasSavedAudio,setReciter,fillReciterSelect,fillReciterSelects};fillReciterSelects();
 
 }catch(err){console.error('Audio library failed to start',err)}})();
 
 /* ---------- Listen by sūrah range ---------- */
 (function(){try{
 const NAME=s=>SN[s-1][0];
-const has=s=>!!AURL[s];
-const URLS=n=>['https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/'+n+'.mp3','https://cdn.islamic.app/quran/audio-surah/ar.alafasy/'+n+'.mp3'];
+const has=s=>window.NoorAudio?window.NoorAudio.has(s):!!AURL[s];
+const URLS=n=>window.NoorAudio?window.NoorAudio.getSurahUrls(n):['https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/'+n+'.mp3','https://cdn.islamic.app/quran/audio-surah/ar.alafasy/'+n+'.mp3'];
 const R=Object.assign({from:78,to:114,loop:1,each:1,spd:1,online:0},store.get('rrange',{}));
 R.from=Math.max(1,Math.min(114,+R.from||78));R.to=Math.max(1,Math.min(114,+R.to||114));
 const save=()=>store.set('rrange',R);
 const aud=new Audio();aud.preload='auto';
 let L=[],i=0,cs=0,lp=0,ec=0,tryN=0,fails=0,owner=false,loaded=false,drag=false,info=null;
-function blob(s){return AURL[s]||null}
+function blob(s){return has(s)?(AURL[s]||null):null}
 function list(){const a=[];if(R.from<=R.to)for(let s=R.from;s<=R.to;s++)a.push(s);else for(let s=R.from;s>=R.to;s--)a.push(s);return a}
 function srcs(s){if(!R.online&&has(s)){const b=blob(s);if(b)return{u:[b],k:'saved'}}return{u:URLS(s),k:'online'}}
 const fmt=t=>{if(!isFinite(t))return'0:00';t=Math.max(0,t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=Math.floor(t%60);return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
 function sum(){const a=list(),b=a.filter(s=>!R.online&&has(s)).length,o=a.length-b;
  $('#rgsum').textContent=NAME(R.from)+(a.length>1?' → '+NAME(R.to):'')+' · '+a.length+' sūrah'+(a.length>1?'s':'')+(R.from>R.to?' · descending (hifz order)':'');
- $('#rgnote').textContent=o?(o+' sūrah'+(o>1?'s':'')+' stream online (Mishary Alafasy) and need internet.'+(b?' '+b+' saved sūrah'+(b>1?'s':'')+' play offline.':'')):'All saved — plays offline.'}
+ $('#rgnote').textContent=o?(o+' sūrah'+(o>1?'s':'')+' stream online ('+(window.NoorAudio?window.NoorAudio.getReciterName(window.NoorAudio.getReciter()):'Mishary Alafasy')+') and need internet.'+(b?' '+b+' saved sūrah'+(b>1?'s':'')+' play offline.':'')):'All saved for '+(window.NoorAudio?window.NoorAudio.getReciterName(window.NoorAudio.getReciter()):'this reciter')+' — plays offline.'}
 function renderList(){const a=list();$('#rgcnt').textContent=a.length+' sūrah'+(a.length>1?'s':'');
- $('#rgl').innerHTML=a.map((s,k)=>'<button class="rgt" data-i="'+k+'"><span>'+s+'. '+NAME(s)+'</span><small>'+(!R.online&&has(s)?'saved · offline':'online')+'</small></button>').join('')}
+ $('#rgl').innerHTML=a.map((s,k)=>'<button class="rgt" data-i="'+k+'"><span>'+s+'. '+NAME(s)+'</span><small>'+(!R.online&&has(s)?'saved · offline':'online · '+(window.NoorAudio?window.NoorAudio.getReciterName(window.NoorAudio.getReciter()):'Mishary Alafasy'))+'</small></button>').join('')}
 function ui(){const p=loaded&&!aud.paused;
  $('#rgplay').textContent=p?'⏸ Pause':(loaded?'▶ Resume':'▶ Play range');
  $('#rgnow').textContent=loaded&&cs?(cs+'. '+NAME(cs)):'Not playing';
@@ -2484,13 +2539,13 @@ function onRange(){R.from=+$('#rgf').value;R.to=+$('#rgt').value;save();L=list()
  sum();renderList();ui()}
 $('#rgf').innerHTML=$('#rgt').innerHTML=SN.map((x,k)=>'<option value="'+(k+1)+'">'+(k+1)+'. '+x[0]+'</option>').join('');
 $('#rgf').value=R.from;$('#rgt').value=R.to;$('#rgloop').value=R.loop;$('#rgeach').value=R.each;$('#rgspd').value=R.spd;$('#rgon').checked=!!R.online;
-$('#rgf').onchange=$('#rgt').onchange=onRange;
+$('#rgf').onchange=$('#rgt').onchange=onRange;if(window.NoorAudio){window.NoorAudio.fillReciterSelect($('#rgreciter'));$('#rgreciter').onchange=e=>window.NoorAudio.setReciter(e.target.value)}
 $('#rgq').innerHTML=[['Juz ʿAmma',78,114],['Juz Tabārak',67,77],['Al-Mulk',67,67],['Al-Kahf',18,18],['Hifz order 114→78',114,78],['Whole Qur’an',1,114]].map(c=>'<button class="st" data-a="'+c[1]+'" data-b="'+c[2]+'">'+c[0]+'</button>').join('');
 $('#rgq').addEventListener('click',e=>{const b=e.target.closest('.st');if(!b)return;$('#rgf').value=b.dataset.a;$('#rgt').value=b.dataset.b;onRange()});
 $('#rgl').addEventListener('click',e=>{const b=e.target.closest('.rgt');if(!b)return;L=list();load(+b.dataset.i)});
 $('#rgplay').onclick=toggle;
-$('#rgdl').onclick=()=>{const m=list().filter(s=>!AURL[s]);if(!m.length){toast('Every sūrah in this range is already saved ✓');return}if(window.NoorAudio){window.NoorAudio.download(m);go('audio')}};
-window.rgRefresh=()=>{sum();renderList();ui()};
+$('#rgdl').onclick=()=>{const m=list().filter(s=>!has(s));if(!m.length){toast('Every sūrah in this range is already saved ✓');return}if(window.NoorAudio){window.NoorAudio.download(m);go('audio')}};
+window.rgRefresh=()=>{sum();renderList();ui()};window.rgReciterChanged=()=>{if(loaded)stopSession();sum();renderList();ui()};
 $('#rgprev').onclick=()=>{if(!loaded){start(0);return}if(aud.currentTime>3||i===0){aud.currentTime=0;ec=0;return}load(i-1)};
 $('#rgnext').onclick=()=>{if(!loaded){start(0);return}if(i<L.length-1)load(i+1);else toast('That is the last sūrah in the range')};
 $('#rgloop').onchange=e=>{R.loop=+e.target.value;lp=0;save();ui()};
